@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MatchUp - حجوزات ماتشات كورة</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background:#f7f7f9; font-family: "Segoe UI", Tahoma, sans-serif; }
+    .pitch-card { cursor:pointer; transition: transform .08s; }
+    .pitch-card:hover { transform: translateY(-4px); }
+    .fab { position: fixed; bottom: 24px; left: 24px; z-index: 1000; }
+    .avatar { width:36px; height:36px; border-radius:50%; object-fit:cover; }
+    .rtl-form .form-control { text-align: right; }
+    .badge-status { font-size: .8rem; }
+    .small-muted { font-size: .85rem; color:#6c757d; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container">
+    <a class="navbar-brand" href="#"> حجز كوره⚽</a>
+    <div class="d-flex align-items-center">
+      <div id="currentUserBadge" class="text-white me-3 small-muted">—</div>
+      <button class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#loginModal">تغيير/تسجيل مستخدم</button>
+    </div>
+  </div>
+</nav>
+
+<main class="container my-4">
+  <div class="row mb-3">
+    <div class="col-md-8">
+      <input id="searchInput" class="form-control" placeholder="ابحث عن ملعب أو مدينة..." />
+    </div>
+    <div class="col-md-4 text-start">
+      <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createMatchModal">إنشاء مباراة</button>
+    </div>
+  </div>
+
+  <div class="row" id="pitchesList"><!-- ملاعب --></div>
+
+  <hr class="my-4">
+
+  <h5>المباريات المفتوحة</h5>
+  <div id="matchesList" class="row mt-2"><!-- مباريات --></div>
+</main>
+
+<button class="btn btn-primary rounded-circle fab" data-bs-toggle="modal" data-bs-target="#createPitchModal" title="أضف ملعب">
+  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="white" class="bi bi-geo-alt-fill" viewBox="0 0 16 16">
+    <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zM8 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>
+  </svg>
+</button>
+
+<!-- Modals -->
+
+<!-- Login / Switch User -->
+<div class="modal fade" id="loginModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rtl-form">
+      <div class="modal-header">
+        <h5 class="modal-title">تسجيل / تغيير مستخدم</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="loginForm">
+          <div class="mb-2">
+            <label class="form-label">الاسم</label>
+            <input id="userName" class="form-control" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">البريد أو رقم</label>
+            <input id="userEmail" class="form-control" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">مستوى اللعب</label>
+            <select id="userLevel" class="form-select">
+              <option value="مبتدئ">مبتدئ</option>
+              <option value="متوسط">متوسط</option>
+              <option value="متقدم">متقدم</option>
+            </select>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">حفظ وتسجّل دخول</button>
+        </form>
+        <hr>
+        <div>
+          <h6>المستخدمون المسجلون</h6>
+          <div id="usersList" class="list-group"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Pitch -->
+<div class="modal fade" id="createPitchModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rtl-form">
+      <div class="modal-header">
+        <h5 class="modal-title">أضف ملعب جديد</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="pitchForm">
+          <div class="mb-2">
+            <label class="form-label">اسم الملعب</label>
+            <input id="pitchName" class="form-control" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">العنوان / المدينة</label>
+            <input id="pitchAddress" class="form-control" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">صورة (رابط)</label>
+            <input id="pitchImage" class="form-control">
+          </div>
+          <button class="btn btn-success w-100" type="submit">حفظ الملعب</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Match -->
+<div class="modal fade" id="createMatchModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rtl-form">
+      <div class="modal-header">
+        <h5 class="modal-title">إنشاء مباراة</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="matchForm">
+          <div class="mb-2">
+            <label class="form-label">اختر الملعب</label>
+            <select id="matchPitch" class="form-select" required></select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">التاريخ والوقت</label>
+            <input id="matchDatetime" type="datetime-local" class="form-control" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">عدد اللاعبين المطلوب</label>
+            <input id="matchSlots" type="number" min="2" class="form-control" value="10" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">وصف (اختياري)</label>
+            <textarea id="matchDesc" class="form-control" rows="2"></textarea>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">أنشر المباراة</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Match Detail Modal -->
+<div class="modal fade" id="matchDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content rtl-form">
+      <div class="modal-header">
+        <h5 class="modal-title">تفاصيل المباراة</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="matchDetailBody">
+        <!-- يتم تعبئتها ديناميكياً -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/* ----- بيانات افتراضية وإدارة localStorage ----- */
+const storage = {
+  usersKey: 'mu_users_v1',
+  pitchesKey: 'mu_pitches_v1',
+  matchesKey: 'mu_matches_v1',
+  currentUserKey: 'mu_current_user_v1'
+};
+
+function load(key) {
+  return JSON.parse(localStorage.getItem(key) || '[]');
+}
+function save(key, data) {
+  localStorage.setItem(key, JSON.stringify(data));
+}
+
+/* init defaults if empty */
+if (!localStorage.getItem(storage.pitchesKey)) {
+  save(storage.pitchesKey, [
+    { id: genId(), name: 'ملعب الأهلي', address: 'المعادى', image: '', created_at: Date.now() },
+    { id: genId(), name: 'ملعب السويس', address: 'السويس', image: '', created_at: Date.now() },
+    { id: genId(), name: 'ملعب المدينة', address: 'مدينة نصر', image: '', created_at: Date.now() }
+  ]);
+}
+if (!localStorage.getItem(storage.usersKey)) {
+  save(storage.usersKey, [
+    { id: genId(), name: 'زياد', email: 'ziad@example.com', level: 'متوسط'},
+  ]);
+}
+if (!localStorage.getItem(storage.matchesKey)) save(storage.matchesKey, []);
+
+/* helper */
+function genId(){ return 'id'+Math.random().toString(36).slice(2,9); }
+function nowISO(ts=Date.now()){ return new Date(ts).toISOString(); }
+
+/* current user handling */
+let currentUser = JSON.parse(localStorage.getItem(storage.currentUserKey) || 'null');
+const currentUserBadge = document.getElementById('currentUserBadge');
+
+function setCurrentUser(u) {
+  currentUser = u;
+  localStorage.setItem(storage.currentUserKey, JSON.stringify(u));
+  renderCurrentUser();
+  renderUsersList();
+}
+function renderCurrentUser() {
+  if (currentUser) {
+    currentUserBadge.innerHTML = `<img class="avatar me-2" src="${currentUser.avatar||'https://via.placeholder.com/40'}" /> ${currentUser.name}`;
+  } else {
+    currentUserBadge.textContent = 'لم يتم تسجيل الدخول';
+  }
+}
+
+/* render users list inside login modal */
+function renderUsersList() {
+  const users = load(storage.usersKey);
+  const ul = document.getElementById('usersList');
+  ul.innerHTML = '';
+  users.forEach(u=>{
+    const btn = document.createElement('button');
+    btn.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-center';
+    btn.innerHTML = `<div><strong>${u.name}</strong><div class="small-muted">${u.email} • ${u.level}</div></div><div><img src="${u.avatar||'https://via.placeholder.com/40'}" class="avatar" /></div>`;
+    btn.onclick = ()=> {
+      setCurrentUser(u);
+      const modal = bootstrap.Modal.getInstance(document.getElementById('loginModal'));
+      modal.hide();
+    }
+    ul.appendChild(btn);
+  });
+}
+
+/* pitches UI */
+function renderPitches() {
+  const pitches = load(storage.pitchesKey);
+  const container = document.getElementById('pitchesList');
+  const pitchSelect = document.getElementById('matchPitch');
+  container.innerHTML = '';
+  pitchSelect.innerHTML = '<option value="">-- اختر ملعب --</option>';
+
+  pitches.forEach(p=>{
+    pitchSelect.insertAdjacentHTML('beforeend', `<option value="${p.id}">${p.name} — ${p.address}</option>`);
+    container.insertAdjacentHTML('beforeend', `
+      <div class="col-md-4 mb-3">
+        <div class="card pitch-card h-100">
+          
+          <div class="card-body">
+            <h5 class="card-title">${p.name}</h5>
+            <p class="card-text small-muted">${p.address}</p>
+            <button class="btn btn-outline-primary btn-sm" onclick="filterByPitch('${p.id}')">اعرض مباريات الملعب</button>
+          </div>
+        </div>
+      </div>`);
+  });
+}
+
+/* matches UI */
+function renderMatches(filter={}) {
+  const matches = load(storage.matchesKey).sort((a,b)=> new Date(a.datetime) - new Date(b.datetime));
+  const container = document.getElementById('matchesList');
+  container.innerHTML = '';
+
+  const pitches = load(storage.pitchesKey);
+  const users = load(storage.usersKey);
+
+  const filtered = matches.filter(m=>{
+    if (filter.pitch && m.pitch_id !== filter.pitch) return false;
+    if (filter.search) {
+      const p = pitches.find(x=>x.id===m.pitch_id);
+      const txt = `${p?.name||''} ${p?.address||''} ${m.desc||''}`.toLowerCase();
+      return txt.includes(filter.search.toLowerCase());
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="col-12"><div class="alert alert-info">لا توجد مباريات حالياً</div></div>';
+    return;
+  }
+
+  filtered.forEach(m=>{
+    const p = pitches.find(x=>x.id===m.pitch_id) || {};
+    const owner = users.find(u=>u.id===m.owner_id) || {name:'—'};
+    const slotsTaken = m.players.filter(pl=>pl.state==='confirmed').length;
+    const pending = m.players.filter(pl=>pl.state==='pending').length;
+    const statusBadge = m.status === 'open' ? '<span class="badge bg-success badge-status">مفتوحة</span>' :
+                        m.status === 'done' ? '<span class="badge bg-secondary badge-status">انتهت</span>' :
+                        `<span class="badge bg-warning badge-status">${m.status}</span>`;
+    container.insertAdjacentHTML('beforeend', `
+      <div class="col-md-6 mb-3">
+        <div class="card">
+          <div class="card-body d-flex justify-content-between align-items-start">
+            <div>
+              <h6>${p.name} <small class="small-muted">— ${p.address}</small></h6>
+              <div class="small-muted">المنشئ: ${owner.name} • ${new Date(m.datetime).toLocaleString()}</div>
+              <p class="mt-2">${m.desc || ''}</p>
+              <div class="small-muted">المكان: ${slotsTaken}/${m.slots_total} مؤكد • ${pending} انتظار</div>
+            </div>
+            <div class="text-start">
+              ${statusBadge}
+              <div class="mt-2">
+                <button class="btn btn-outline-primary btn-sm" onclick="openMatchDetail('${m.id}')">تفاصيل</button>
+                <button class="btn btn-primary btn-sm" onclick="quickJoin('${m.id}')">انضم</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`);
+  });
+}
+
+/* open match modal */
+function openMatchDetail(matchId) {
+  const matches = load(storage.matchesKey);
+  const users = load(storage.usersKey);
+  const pitches = load(storage.pitchesKey);
+  const m = matches.find(x=>x.id===matchId);
+  if (!m) return alert('المباراة غير موجودة');
+  const p = pitches.find(x=>x.id===m.pitch_id) || {};
+  const owner = users.find(u=>u.id===m.owner_id) || {};
+  const modalBody = document.getElementById('matchDetailBody');
+  let playersHtml = '';
+  m.players.forEach(pl=>{
+    const u = users.find(x=>x.id===pl.user_id) || {name:'—'};
+    playersHtml += `<li class="list-group-item d-flex justify-content-between align-items-center">
+      <div>
+        <strong>${u.name}</strong> <div class="small-muted">${u.email} • ${u.level}</div>
+      </div>
+      <div>
+        <span class="badge ${pl.state==='confirmed'?'bg-success':'bg-secondary'}">${pl.state}</span>
+        ${m.owner_id===currentUser?.id && pl.state==='pending' ? `<button class="btn btn-sm btn-outline-success ms-2" onclick="acceptPlayer('${m.id}','${pl.id}')">قبول</button>` : ''}
+      </div>
+    </li>`;
+  });
+
+  modalBody.innerHTML = `
+    <div class="row">
+      <div class="col-md-6">
+        <h5 class="mt-2">${p.name}</h5>
+        <p class="small-muted">${p.address}</p>
+      </div>
+      <div class="col-md-6">
+        <h6>الوقت</h6>
+        <p>${new Date(m.datetime).toLocaleString()}</p>
+        <h6>المنشئ</h6>
+        <p>${owner.name}</p>
+        <h6>الوصف</h6>
+        <p>${m.desc || '—'}</p>
+        <hr>
+        <h6>المشاركين</h6>
+        <ul class="list-group mb-2">${playersHtml || '<li class="list-group-item">لا مشاركين بعد</li>'}</ul>
+        <div class="d-flex gap-2">
+          <button class="btn btn-success" onclick="quickJoin('${m.id}')">انضم للمباراة</button>
+          ${m.owner_id===currentUser?.id ? `<button class="btn btn-danger" onclick="cancelMatch('${m.id}')">إلغاء المباراة</button>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+  const modal = new bootstrap.Modal(document.getElementById('matchDetailModal'));
+  modal.show();
+}
+
+/* quick join */
+function quickJoin(matchId) {
+  if (!currentUser) { alert('سجل دخول أو اختر مستخدم أولاً'); return; }
+  const matches = load(storage.matchesKey);
+  const m = matches.find(x=>x.id===matchId);
+  if (!m) return alert('المباراة غير موجودة');
+  if (m.owner_id === currentUser.id) return alert('أنت منشئ هذه المباراة');
+  // check already joined
+  if (m.players.some(p=>p.user_id===currentUser.id)) return alert('أنت بالفعل تقدمت أو منضم');
+  // push pending
+  m.players.push({ id: genId(), user_id: currentUser.id, state: 'pending', joined_at: Date.now() });
+  save(storage.matchesKey, matches);
+  renderMatches({});
+  alert('تم إرسال طلب الانضمام — في انتظار موافقة صاحب المباراة');
+}
+
+/* accept player (owner) */
+function acceptPlayer(matchId, playerId) {
+  const matches = load(storage.matchesKey);
+  const m = matches.find(x=>x.id===matchId);
+  if (!m) return;
+  if (m.owner_id !== currentUser?.id) return alert('فقط صاحب المباراة يمكنه الموافقة');
+  const pl = m.players.find(x=>x.id===playerId);
+  if (!pl) return;
+  // check slots
+  const confirmed = m.players.filter(x=>x.state==='confirmed').length;
+  if (confirmed >= m.slots_total) return alert('العدد كامل بالفعل');
+  pl.state = 'confirmed';
+  save(storage.matchesKey, matches);
+  renderMatches({});
+  openMatchDetail(matchId);
+}
+
+/* cancel match */
+function cancelMatch(matchId) {
+  if (!confirm('متأكد تريد إلغاء المباراة؟')) return;
+  const matches = load(storage.matchesKey);
+  const idx = matches.findIndex(x=>x.id===matchId);
+  if (idx===-1) return;
+  matches[idx].status = 'cancelled';
+  save(storage.matchesKey, matches);
+  renderMatches({});
+  const modal = bootstrap.Modal.getInstance(document.getElementById('matchDetailModal'));
+  if (modal) modal.hide();
+}
+
+/* filters */
+function filterByPitch(pitchId) { renderMatches({pitch: pitchId}); }
+
+/* forms handling */
+document.getElementById('loginForm').addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const users = load(storage.usersKey);
+  const name = document.getElementById('userName').value.trim();
+  const email = document.getElementById('userEmail').value.trim();
+  const level = document.getElementById('userLevel').value;
+  let user = users.find(u=>u.email===email);
+  if (!user) {
+    user = { id: genId(), name, email, level, avatar: '' };
+    users.push(user);
+    save(storage.usersKey, users);
+  } else {
+    user.name = name; user.level = level;
+    save(storage.usersKey, users);
+  }
+  setCurrentUser(user);
+});
+
+document.getElementById('pitchForm').addEventListener('submit', (e)=>{
+  e.preventDefault();
+  const pitches = load(storage.pitchesKey);
+  const name = document.getElementById('pitchName').value.trim();
+  const address = document.getElementById('pitchAddress').value.trim();
+  const image = document.getElementById('pitchImage').value.trim();
+  if (!name || !address) return alert('املأ الاسم والعنوان');
+  pitches.push({ id: genId(), name, address, image, created_at: Date.now() });
+  save(storage.pitchesKey, pitches);
+  renderPitches();
+  const modal = bootstrap.Modal.getInstance(document.getElementById('createPitchModal'));
+  modal.hide();
+});
+
+document.getElementById('matchForm').addEventListener('submit', (e)=>{
+  e.preventDefault();
+  if (!currentUser) { alert('سجل دخول أولاً'); return; }
+  const pitchId = document.getElementById('matchPitch').value;
+  const datetime = document.getElementById('matchDatetime').value;
+  const slots = parseInt(document.getElementById('matchSlots').value) || 10;
+  const desc = document.getElementById('matchDesc').value.trim();
+  if (!pitchId || !datetime) return alert('اختر الملعب والوقت');
+  if (new Date(datetime) <= new Date()) return alert('الوقت لازم يكون مستقبلياً');
+  const matches = load(storage.matchesKey);
+  // conflict check: same pitch same time (simple)
+  const conflict = matches.some(m => m.pitch_id===pitchId && Math.abs(new Date(m.datetime)-new Date(datetime)) < (1000*60*60)); // within 1 hour
+  if (conflict) {
+    if (!confirm('يوجد مباراة قريبة من نفس الملعب بنفس الوقت — هل تريد المتابعة؟')) return;
+  }
+  const m = {
+    id: genId(),
+    pitch_id: pitchId,
+    owner_id: currentUser.id,
+    datetime,
+    slots_total: slots,
+    status: 'open',
+    desc,
+    players: []
+  };
+  matches.push(m);
+  save(storage.matchesKey, matches);
+  renderMatches({});
+  const modal = bootstrap.Modal.getInstance(document.getElementById('createMatchModal'));
+  modal.hide();
+});
+
+/* search */
+document.getElementById('searchInput').addEventListener('input', (e)=>{
+  const q = e.target.value.trim();
+  renderMatches({search: q});
+});
+
+/* quick helpers for demo */
+function seedDemoUserAsCurrent() {
+  const users = load(storage.usersKey);
+  setCurrentUser(users[0]);
+}
+
+/* init render */
+renderPitches();
+renderMatches({});
+renderUsersList();
+renderCurrentUser();
+seedDemoUserAsCurrent();
+
+</script>
+</body>
+</html>
